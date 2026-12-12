@@ -1,6 +1,6 @@
 # Baixa as imagens do atlas (Wikimedia Commons) no seu computador.
 # Uso: python3 baixar_imagens.py  -> cria a pasta "imagens_atlas". Depois compacte em .zip e envie no chat.
-import os, time, urllib.request
+import os, time, urllib.request, urllib.error
 URLS = {
  "scabies": "https://upload.wikimedia.org/wikipedia/commons/1/10/Scabies-burrow.jpg",
  "tinea": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Ringworm_on_the_arm%2C_or_tinea_corporis_due_to_Trichophyton_mentagrophytes_PHIL_2938_lores.jpg",
@@ -68,11 +68,16 @@ for k, u in URLS.items():
     ext = os.path.splitext(u)[1].lower()
     dest = os.path.join("imagens_atlas", k + ext)
     if os.path.exists(dest): continue
-    req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (study notes download)"})
-    for tent in range(5):
+    req = urllib.request.Request(u, headers={"User-Agent": "SusSpStudyNotes/1.0 (personal offline study PDF)"})
+    for tent in range(8):
         try:
             open(dest, "wb").write(urllib.request.urlopen(req, timeout=60).read()); print("ok", k); break
+        except urllib.error.HTTPError as e:
+            espera = 30 * (tent + 1) if e.code == 429 else 10
+            print("erro", k, e, f"- aguardando {espera}s e tentando de novo", flush=True); time.sleep(espera)
         except Exception as e:
-            print("erro", k, e, "- tentando de novo"); time.sleep(10 * (tent + 1))
-    time.sleep(1)
+            print("erro", k, e, "- tentando de novo", flush=True); time.sleep(10)
+    time.sleep(4)
+faltam = [k for k, u in URLS.items() if not os.path.exists(os.path.join("imagens_atlas", k + os.path.splitext(u)[1].lower()))]
+if faltam: print("Faltaram", len(faltam), "imagens. Rode o script de novo: ele baixa so as que faltam.")
 print("Pronto: compacte a pasta imagens_atlas e envie o .zip.")
